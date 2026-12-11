@@ -3,6 +3,31 @@
 All notable changes per release line. The line is the major version: 8 = .NET 8, 10 = .NET 10, 11 = .NET 11. Spec and decisions:
 `tabtabgo/docs/templating-modernization/` in the ttg-workspace (row ids such as S-3 or X-2 refer to its section 6).
 
+## 10.0.1
+
+Patch release: behaviour-only fixes, no public API change (no member added, removed or re-typed; no nullability annotation changed).
+`AssemblyVersion` stays `10.0.0.0`.
+
+### Fixed
+- Liquid `JSelectToken`, `JSelectTokenByProperty`, `JSelectTokenValue`: a nil input (an unset variable) returns null (renders empty) instead of
+  "Liquid error: Object reference not set to an instance of an object."; `JSelectTokenValues`, `JSelectTokenValuesByProperty` return an empty list.
+  A nil input is a path that matches nothing, the same outcome as a timed-out path; the filters never throw.
+- OpenXml: a template without a workbook part throws `InvalidOperationException` "The template has no workbook." instead of a `NullReferenceException`.
+- OpenXml: a table that cannot be positioned (a row of the sheet without a row index, a template cell without a cell reference, or a cell without a
+  cell reference in a row the table moves) is left as is with its macros, and the rest of the workbook renders, instead of a `NullReferenceException`;
+  this is the rule 10.0.0 already applies to a table template row without a row index.
+
+### Behaviour differences from 8.0.x (unchanged, by design)
+- Liquid `Render` / `RenderString` with null `sourceData`: 8.0.x throws `ArgumentNullException`; 10.x renders with an empty model.
+- A Json.NET constructor (such as `new Date(1)`) inside a JSON array of the data: 8.0.x throws `InvalidCastException`; 10.x renders it as text.
+- `FullPath` under a file system whose `Root` is null, with non-empty input: 8.0.x throws `ArgumentNullException` (`path1`); 10.x uses the process
+  working directory as the root.
+- An Open XML template with missing or broken structure (no shared-string table, no sheets, no sheet data, a shared-string cell without a value, an
+  empty macro, no `calcPr`, a table without `ref`, no dimension, an empty shared-string, worksheet or table part, a row without a row index, and from
+  10.0.1 a table cell or row without a reference): 8.0.x throws `InvalidOperationException` naming the part (a cell without a reference:
+  `ArgumentNullException`, `ParamName` `"input"`); 10.x renders, skipping the part or leaving the macro (a missing `calcPr` is created). A template with
+  no workbook at all throws `InvalidOperationException` "The template has no workbook." on both lines.
+
 ## 10.0.0
 
 Target: net10.0. Includes every 8.0.4 fix unchanged (fresh context per render, regex time-outs that propagate, include confinement, `AppSetting` opt-in, safe XML, JSON workbook
