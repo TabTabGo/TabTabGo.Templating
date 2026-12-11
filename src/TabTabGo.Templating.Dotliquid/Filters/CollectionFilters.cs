@@ -26,7 +26,7 @@ namespace TabTabGo.Templating.Liquid.Filters
 
         public static object? SelectMany(IEnumerable array, string property)
         {
-            if (string.IsNullOrEmpty(property))
+            if (array == null || string.IsNullOrEmpty(property))
             {
                 return null;
             }
