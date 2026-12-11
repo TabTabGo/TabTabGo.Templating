@@ -20,27 +20,27 @@ namespace TabTabGo.Templating.Liquid.Filters
             RegexMatchTimeout = RenderScope.CurrentOptions.RegexTimeout
         };
 
-        public static JToken JSelectTokenByProperty(JToken jObject, string property , string rootPath = "$.")
+        public static JToken? JSelectTokenByProperty(JToken jObject, string property , string rootPath = "$.")
         {
             return SelectTokenSafe(jObject, rootPath + property);
         }
 
-        public static JToken JSelectToken(JToken jObject, string path)
+        public static JToken? JSelectToken(JToken jObject, string path)
         {
             return SelectTokenSafe(jObject, path);
         }
 
-        public static IEnumerable<object> JSelectTokenValuesByProperty(JToken jObject, string rootPath, string property)
+        public static IEnumerable<object?> JSelectTokenValuesByProperty(JToken jObject, string rootPath, string property)
         {
             return SelectValuesSafe(jObject, rootPath + property);
         }
 
-        public static IEnumerable<object> JSelectTokenValues(JToken jObject, string path)
+        public static IEnumerable<object?> JSelectTokenValues(JToken jObject, string path)
         {
             return SelectValuesSafe(jObject, path);
         }
 
-        public static object JSelectTokenValue(JToken jObject, string path)
+        public static object? JSelectTokenValue(JToken jObject, string path)
         {
             var token = SelectTokenSafe(jObject, path);
             if (token != null && token.HasValues)
@@ -50,7 +50,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return null;
         }
 
-        private static JToken SelectTokenSafe(JToken jObject, string path)
+        private static JToken? SelectTokenSafe(JToken jObject, string path)
         {
             try
             {
@@ -62,7 +62,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             }
         }
 
-        private static List<object> SelectValuesSafe(JToken jObject, string path)
+        private static List<object?> SelectValuesSafe(JToken jObject, string path)
         {
             try
             {
@@ -70,7 +70,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             }
             catch (RegexMatchTimeoutException)
             {
-                return new List<object>();
+                return new List<object?>();
             }
         }
 

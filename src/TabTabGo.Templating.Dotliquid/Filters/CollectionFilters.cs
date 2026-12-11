@@ -24,7 +24,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             AllowNewToEvaluateAnyType = false,
         };
 
-        public static object SelectMany(IEnumerable array, string property)
+        public static object? SelectMany(IEnumerable array, string property)
         {
             if (string.IsNullOrEmpty(property))
             {
@@ -66,7 +66,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return array;
         }
 
-        public static object RemoveEmpty(IEnumerable array)
+        public static object? RemoveEmpty(IEnumerable array)
         {
             var modifiedArray = new List<object>();
 
@@ -96,7 +96,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return modifiedArray;
         }
 
-        public static object Union(IEnumerable array, IEnumerable secondArray)
+        public static object? Union(IEnumerable array, IEnumerable secondArray)
         {
             var modifiedArray = new List<object>();
 
@@ -129,7 +129,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return modifiedArray;
         }
 
-        public static object Filter(IEnumerable array, string criteria)
+        public static object? Filter(IEnumerable array, string criteria)
         {
             if (array == null)
                 return null;
@@ -141,7 +141,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         /// Keeps the items whose <paramref name="key"/> equals <paramref name="value"/> (compared as text). The LINQ-free
         /// replacement for <c>it["key"].ToString() = "value"</c> that templates should use instead of building expressions from data.
         /// </summary>
-        public static object FilterBy(IEnumerable array, string key, object value)
+        public static object? FilterBy(IEnumerable array, string key, object value)
         {
             if (array == null)
                 return null;
@@ -153,7 +153,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         /// Keeps the items whose <paramref name="key"/> starts with <paramref name="prefix"/> (ordinal comparison).
         /// Replacement for <c>it["key"].ToString().StartsWith("prefix")</c>.
         /// </summary>
-        public static object FilterByPrefix(IEnumerable array, string key, string prefix)
+        public static object? FilterByPrefix(IEnumerable array, string key, string prefix)
         {
             if (array == null)
                 return null;
@@ -162,9 +162,9 @@ namespace TabTabGo.Templating.Liquid.Filters
                 .ToList();
         }
 
-        private static string KeyText(Hash item, string key) => item.ContainsKey(key) ? item[key]?.ToString() : null;
+        private static string? KeyText(Hash item, string key) => item.ContainsKey(key) ? item[key]?.ToString() : null;
 
-        public static object Flatten(IEnumerable array, string nestedList)
+        public static object? Flatten(IEnumerable array, string nestedList)
         {
             if (array == null || string.IsNullOrEmpty(nestedList))
             {
@@ -182,7 +182,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return flattenedArray;
         }
 
-        public static object Distinct(IEnumerable array)
+        public static object? Distinct(IEnumerable array)
         {
             if (array == null)
             {
@@ -218,7 +218,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return ary;
         }
 
-        public static IEnumerable GroupBy(IEnumerable input, string property)
+        public static IEnumerable? GroupBy(IEnumerable input, string property)
         {
             List<Hash> result = new List<Hash>();
 
@@ -242,7 +242,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         }
 
 
-        private static IEnumerable FlattenInternal(IEnumerable array, string nestedList)
+        private static IEnumerable? FlattenInternal(IEnumerable? array, string nestedList)
         {
             if (array == null || string.IsNullOrEmpty(nestedList))
             {

@@ -7,12 +7,12 @@ namespace TabTabGo.Templating.Liquid.Filters
 {
     public static partial class ValueFilters
     {
-        public static string SliceEnd(string input, int len)
+        public static string? SliceEnd(string input, int len)
         {
             return ReverseSlice(input, len);
         }
 
-        public static string ReverseSlice(string input, int len)
+        public static string? ReverseSlice(string input, int len)
         {
             if (input == null || len <= 0)
                 return null;
@@ -30,7 +30,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         /// </summary>
         /// <param name="input"></param>
         /// <returns></returns>
-        public static string Strip(string input)
+        public static string? Strip(string input)
         {
             return input?.Trim();
         }
@@ -40,7 +40,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         /// </summary>
         /// <param name="input"></param>
         /// <returns></returns>
-        public static string Lstrip(string input)
+        public static string? Lstrip(string input)
         {
             return input?.TrimStart();
         }
@@ -50,7 +50,7 @@ namespace TabTabGo.Templating.Liquid.Filters
         /// </summary>
         /// <param name="input"></param>
         /// <returns></returns>
-        public static string Rstrip(string input)
+        public static string? Rstrip(string input)
         {
             return input?.TrimEnd();
         }
