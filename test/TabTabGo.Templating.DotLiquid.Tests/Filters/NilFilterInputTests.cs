@@ -41,12 +41,19 @@ public class NilFilterInputTests
         Assert.Empty(JObjectFilters.JSelectTokenValuesByProperty(null!, "$.", "a"));
     }
 
+    [Fact]
+    public void SelectMany_NullArray_ReturnsNull()
+    {
+        Assert.Null(CollectionFilters.SelectMany(null!, "x"));
+    }
+
     [Theory]
     [InlineData("JSelectToken: '$.a'")]
     [InlineData("JSelectTokenByProperty: 'a'")]
     [InlineData("JSelectTokenValue: '$.a'")]
     [InlineData("JSelectTokenValues: '$.a'")]
     [InlineData("JSelectTokenValuesByProperty: '$.', 'a'")]
+    [InlineData("SelectMany: 'x'")]
     public void RenderString_NilFilterInput_RendersEmpty(string filter)
     {
         var engine = new Liquid.TemplatingEngine();
