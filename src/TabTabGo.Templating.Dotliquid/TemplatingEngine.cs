@@ -112,15 +112,16 @@ namespace TabTabGo.Templating.Liquid
 
             // The parsed template is cached and shared by every render, so each render gets its own Context. Rendering
             // through the template's own Registers/InstanceAssigns would let {% assign %} values and registers of one
-            // render appear in the next one (or in a parallel one).
+            // render appear in the next one (or in a parallel one). No iteration cap and no cancellation: the v8 line has no
+            // render limits (they are v10+); the obsolete timeout overload with timeout 0 forwarded CancellationToken.None too.
             var context = new Context(
                 new List<Hash> { Hash.FromDictionary(hash) },
                 new Hash(),
                 Hash.FromDictionary(new Dictionary<string, object> { ["file_system"] = fileSystem }),
                 ErrorsOutputMode.Display,
                 0,
-                0,
-                cultureInfo);
+                cultureInfo,
+                CancellationToken.None);
 
             using (RenderScope.Begin(_options, fileSystem))
             {
