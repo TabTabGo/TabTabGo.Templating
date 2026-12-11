@@ -62,8 +62,15 @@ public static class JObjectFilters
     /// <param name="json">The JSON text.</param>
     public static JObject ConvertToJObject(string json) => JObject.Parse(json);
 
+    // Nil input (a template variable that is not set) is a path that matches nothing: the same outcome as a timed-out path,
+    // so the filters never throw (§12.31 GAP C).
     private static JToken? SelectTokenSafe(JToken jObject, string path)
     {
+        if (jObject is null)
+        {
+            return null;
+        }
+
         try
         {
             return jObject.SelectToken(path, SelectSettings());
@@ -76,6 +83,11 @@ public static class JObjectFilters
 
     private static List<object?> SelectValuesSafe(JToken jObject, string path)
     {
+        if (jObject is null)
+        {
+            return new List<object?>();
+        }
+
         try
         {
             return jObject.SelectTokens(path, SelectSettings()).Where(j => j.Type != JTokenType.Array).Select(j => (object?)j.Value<object>()).ToList();

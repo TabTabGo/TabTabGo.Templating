@@ -38,6 +38,38 @@ public class JObjectFiltersTests
         Assert.Equal(new[] { "x", "y" }, values);
     }
 
+    // ---- §12.31 GAP C: nil input is a path that matches nothing (null / empty list), the same outcome as a timed-out path
+
+    [Fact]
+    public void JSelectToken_NilInput_ReturnsNull() => Assert.Null(JObjectFilters.JSelectToken(null!, "$.a"));
+
+    [Fact]
+    public void JSelectTokenByProperty_NilInput_ReturnsNull() => Assert.Null(JObjectFilters.JSelectTokenByProperty(null!, "a"));
+
+    [Fact]
+    public void JSelectTokenValue_NilInput_ReturnsNull() => Assert.Null(JObjectFilters.JSelectTokenValue(null!, "$.a"));
+
+    [Fact]
+    public void JSelectTokenValues_NilInput_ReturnsEmptyList() => Assert.Empty(JObjectFilters.JSelectTokenValues(null!, "$.a"));
+
+    [Fact]
+    public void JSelectTokenValuesByProperty_NilInput_ReturnsEmptyList() =>
+        Assert.Empty(JObjectFilters.JSelectTokenValuesByProperty(null!, "$.", "a"));
+
+    [Theory]
+    [InlineData("[{{ nothing | JSelectToken: '$.a' }}]")]
+    [InlineData("[{{ nothing | JSelectTokenByProperty: 'a' }}]")]
+    [InlineData("[{{ nothing | JSelectTokenValue: '$.a' }}]")]
+    [InlineData("[{{ nothing | JSelectTokenValues: '$.a' }}]")]
+    [InlineData("[{{ nothing | JSelectTokenValuesByProperty: '$.', 'a' }}]")]
+    public void JSelectFilters_NilInputInTemplate_RendersEmptyWithoutLiquidError(string template)
+    {
+        var output = new TabTabGo.Templating.Liquid.TemplatingEngine().RenderString(template, new { });
+
+        Assert.DoesNotContain("Liquid error", output, System.StringComparison.Ordinal);
+        Assert.Equal("[]", output);
+    }
+
     [Fact]
     public void EscapeJsonString_QuotesAndEscapes()
     {
