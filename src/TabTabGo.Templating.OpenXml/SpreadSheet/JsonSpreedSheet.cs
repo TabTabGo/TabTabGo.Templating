@@ -128,7 +128,8 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             Sheets sheets = workbookPart.Workbook.AppendChild(new Sheets());
             var jSheets = json.SelectToken("$.Workbook.Sheets");
             var sheetIndex = 0;
-            foreach (var jSheet in jSheets.Children())
+            // justified: ValidateSheets above refused a missing or non-array $.Workbook.Sheets.
+            foreach (var jSheet in jSheets!.Children())
             {
                 sheets.Append(
                     new Sheet()
@@ -147,7 +148,8 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             var jRows = json.SelectToken("$.Workbook.Worksheet.SheetData.Rows");
             var styleMap = json.SelectToken("$.StyleMap") as JArray ?? new JArray(); // no StyleMap means style 0, not "write no cells"
             var iRow = -1; // to ignore header
-            foreach (JToken jRow in jRows)
+            // justified: the check at the top of this method refused a missing or non-array $.Workbook.Worksheet.SheetData.Rows.
+            foreach (JToken jRow in jRows!)
             {
                 var row = new Row { Collapsed = ReadBoolean(jRow["Collapsed"], "Row Collapsed") };
                 var jCells = jRow.SelectToken("Cells");
@@ -690,7 +692,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         /// <returns>
         /// The <see cref="Stylesheet"/>.
         /// </returns>
-        private Stylesheet GenerateStylesheet(JToken stylesheets)
+        private Stylesheet GenerateStylesheet(JToken? stylesheets)
         {
             Stylesheet styleSheet = new Stylesheet();
             // Constructing fonts
