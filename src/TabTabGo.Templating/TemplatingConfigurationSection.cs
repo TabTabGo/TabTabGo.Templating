@@ -13,7 +13,7 @@ namespace TabTabGo.Templating
     public class TemplatingConfigurationSection
     {
         public static string SectionName = "TabTabGo.Templating";
-        public string TemplatesPath { get; set; }
+        public string? TemplatesPath { get; set; }
 
     }
 }
