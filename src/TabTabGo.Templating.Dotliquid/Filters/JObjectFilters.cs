@@ -50,8 +50,14 @@ namespace TabTabGo.Templating.Liquid.Filters
             return null;
         }
 
+        // Nil input (a missing or null template value) matches nothing, the same outcome as a timed-out path: filters never throw.
         private static JToken? SelectTokenSafe(JToken jObject, string path)
         {
+            if (jObject is null)
+            {
+                return null;
+            }
+
             try
             {
                 return jObject.SelectToken(path, SelectSettings());
@@ -64,6 +70,11 @@ namespace TabTabGo.Templating.Liquid.Filters
 
         private static List<object?> SelectValuesSafe(JToken jObject, string path)
         {
+            if (jObject is null)
+            {
+                return new List<object?>();
+            }
+
             try
             {
                 return jObject.SelectTokens(path, SelectSettings()).Where(j => j.Type != JTokenType.Array).Select(j => j.Value<object>()).ToList();
