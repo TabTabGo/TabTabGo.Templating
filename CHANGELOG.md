@@ -2,6 +2,17 @@
 
 Release line 8 (.NET 8). Spec and decisions: `tabtabgo/docs/templating-modernization/` in the ttg-workspace.
 
+## 8.0.7
+
+Behaviour-only fixes: no public member is added, removed or re-typed.
+
+### Fixed
+Nil input to these filters threw a `NullReferenceException`, rendered as "Liquid error: Object reference not set to an instance of an object." in the output. A nil input now matches nothing and the filters never throw:
+- `JObjectFilters`: `JSelectToken`, `JSelectTokenByProperty` and `JSelectTokenValue` return null; `JSelectTokenValues` and `JSelectTokenValuesByProperty` return an empty list (the outcome they already gave for a timed-out path). Both render as an empty string and iterate zero times.
+- `CollectionFilters.SelectMany` returns null for a nil list, as on 10.0.0.
+
+10.x and 11.x differ from 8.0.x in four documented cases (null data, JSON-array constructors, `FullPath` with a null root, lenient Open XML templates); see the 10.0.1 entry of the 10.x changelog.
+
 ## 8.0.6
 
 Compiler-warning clean-up (nullable annotations and CS0618): the build has no warnings and CI builds with `-warnaserror`.
