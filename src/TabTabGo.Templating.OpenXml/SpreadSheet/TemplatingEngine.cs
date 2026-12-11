@@ -20,7 +20,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         private const string ARRAY_PATH = "::";
         private const string VALUE_FORMAT = ":#";
 
-        private WorkbookPart CurrentWorkbookPart { get; set; }
+        private WorkbookPart? CurrentWorkbookPart { get; set; }
         public override string EngineName => "OpenXml";
 
         private readonly TemplatingOptions _options;
@@ -106,14 +106,15 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             }
             else if (!string.IsNullOrEmpty(templatePath))
             {
-                Dictionary<int, string> macroList = null;
+                Dictionary<int, string>? macroList = null;
                 var template = File.ReadAllBytes(templatePath);
                 output.Write(template, 0, template.Length);
                 output.Position = 0;
 
                 using (var excel = SpreadsheetDocument.Open(output, true))
                 {
-                    this.CurrentWorkbookPart = excel.WorkbookPart;
+                    this.CurrentWorkbookPart = excel.WorkbookPart
+                        ?? throw new InvalidOperationException("The template has no workbook.");
                     macroList = GetListOfMacroToReplace(CurrentWorkbookPart);
                     ParseMacroCells(CurrentWorkbookPart, jObject, macroList);
                 }
@@ -155,7 +156,10 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         )
         {
             var currWorkBookPart = workBookPart;
-            var sheets = currWorkBookPart.Workbook.GetFirstChild<Sheets>().Elements<Sheet>();
+            var workbook = currWorkBookPart.Workbook ?? throw new InvalidOperationException("The template has no workbook.");
+            var sheets = (workbook.GetFirstChild<Sheets>()
+                ?? throw new InvalidOperationException("The workbook of the template has no sheets."))
+                .Elements<Sheet>();
 
             foreach (var currSheet in sheets)
             {
@@ -167,8 +171,12 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                 {
                     continue;
                 }
-                var currSheetData = currWorksheetPart.Worksheet.GetFirstChild<SheetData>();
-                var sharedStringTable = currWorkBookPart.SharedStringTablePart.SharedStringTable;
+                var worksheet = currWorksheetPart.Worksheet
+                    ?? throw new InvalidOperationException($"Sheet '{currSheet.Name}' of the template has no worksheet.");
+                var currSheetData = worksheet.GetFirstChild<SheetData>()
+                    ?? throw new InvalidOperationException($"Sheet '{currSheet.Name}' of the template has no sheetData.");
+                // justified: GetListOfMacroToReplace, called first by Render, refuses a workbook without a shared string table.
+                var sharedStringTable = currWorkBookPart.SharedStringTablePart!.SharedStringTable;
 
                 //write data to Fix cell Not Table
                 var currCells = currSheetData
@@ -177,12 +185,12 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                         c.DataType != null
                         && c.DataType.HasValue
                         && c.DataType.Value == CellValues.SharedString
-                        && macroList.ContainsKey(Convert.ToInt32(c.CellValue.InnerText))
+                        && macroList.ContainsKey(SharedStringIndexOf(c))
                     );
 
                 foreach (var cell in currCells)
                 {
-                    var jsonPath = macroList[Convert.ToInt32(cell.CellValue.InnerText)];
+                    var jsonPath = macroList[SharedStringIndexOf(cell)];
                     if (!jsonPath.Contains(ARRAY_PATH))
                     {
                         UpdateCellValue(cell, null, data, jsonPath, 0);
@@ -193,9 +201,12 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                 //write data to templated cells for vendor details
                 foreach (var part in currWorksheetPart.TableDefinitionParts)
                 {
-                    var table = part.Table;
+                    var table = part.Table
+                        ?? throw new InvalidOperationException($"A table part of sheet '{currSheet.Name}' of the template has no table.");
                     var newTablePartId = currWorksheetPart.GetIdOfPart(part);
-                    var range = table.Reference.Value.Split(':');
+                    var range = (table.Reference?.Value
+                        ?? throw new InvalidOperationException($"Table '{table.Name}' of the template has no ref."))
+                        .Split(':');
                     var startColumn = Utility.GetColumnName(range[0]);
                     var endColumn = Utility.GetColumnName(range[1]);
                     var startRowTableRange = Utility.GetRowIndex(range[0]);
@@ -210,19 +221,19 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                         for (int i = startRowTableRange + 2; i <= endRowTableRange; i++)
                         {
                             rowsToAdd.Add(
-                                currSheetData.Elements<Row>().First(row => row.RowIndex == i)
+                                currSheetData.Elements<Row>().First(row => RowIndexOf(row) == i)
                             );
                         }
                     }
                     //Add all rows after table to update the index
                     var rowsAfterTable = currSheetData
                         .Elements<Row>()
-                        .Where(row => row.RowIndex > endRowTableRange)
+                        .Where(row => RowIndexOf(row) > endRowTableRange)
                         .ToList();
 
                     var anchorRow = currSheetData
                         .Elements<Row>()
-                        .First(row => row.RowIndex == templateRowRange);
+                        .First(row => RowIndexOf(row) == templateRowRange);
                     var templateCells = anchorRow.Elements<Cell>().ToList();
 
                     var rowIndex = templateRowRange;
@@ -232,13 +243,9 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                             templateCell.DataType != null
                             && templateCell.DataType.HasValue
                             && templateCell.DataType.Value == CellValues.SharedString
-                            && macroList.ContainsKey(
-                                Convert.ToInt32(templateCell.CellValue.InnerText)
-                            )
+                            && macroList.ContainsKey(SharedStringIndexOf(templateCell))
                         )
-                        .Select(templateCell =>
-                            macroList[Convert.ToInt32(templateCell.CellValue.InnerText)]
-                        )
+                        .Select(templateCell => macroList[SharedStringIndexOf(templateCell)])
                         .FirstOrDefault(jPath => jPath.Contains(ARRAY_PATH));
 
                     if (!string.IsNullOrEmpty(jsonPath))
@@ -262,14 +269,10 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                                     oCell.DataType != null
                                     && oCell.DataType.HasValue
                                     && oCell.DataType.Value == CellValues.SharedString
-                                    && macroList.ContainsKey(
-                                        Convert.ToInt32(oCell.CellValue.InnerText)
-                                    )
+                                    && macroList.ContainsKey(SharedStringIndexOf(oCell))
                                 )
                                 {
-                                    var jPath = macroList[
-                                        Convert.ToInt32(oCell.CellValue.InnerText)
-                                    ];
+                                    var jPath = macroList[SharedStringIndexOf(oCell)];
                                     if (jPath.Contains(ARRAY_PATH))
                                     {
                                         columnjPath = jPath.Substring(
@@ -285,7 +288,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                                 {
                                     StyleIndex = oCell.StyleIndex,
                                     CellReference =
-                                        Utility.GetColumnName(oCell.CellReference) + rowIndex,
+                                        Utility.GetColumnName(CellReferenceOf(oCell)) + rowIndex,
                                 };
 
                                 if (aIndex == 0 && oCell.CellFormula != null)
@@ -335,8 +338,9 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                     //Modify the shared cell formula
                     foreach (var formulaCell in sharedFormulaCells)
                     {
-                        formulaCell.Value.Item2.CellFormula.Reference =
-                            $"{formulaCell.Value.Item2.CellReference}:{Utility.GetColumnName(formulaCell.Value.Item2.CellReference)}{rowIndex}";
+                        // justified: sharedFormulaCells holds only cells created above with a CellFormula.
+                        formulaCell.Value.Item2.CellFormula!.Reference =
+                            $"{formulaCell.Value.Item2.CellReference}:{Utility.GetColumnName(CellReferenceOf(formulaCell.Value.Item2))}{rowIndex}";
                     }
 
                     rowIndex = UpdateRowsIndex(rowsToAdd, rowIndex);
@@ -345,14 +349,17 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                     table.Reference.Value =
                         $"{startColumn}{startRowTableRange}:{endColumn}{rowIndex - 1}";
                     rowIndex = UpdateRowsIndex(rowsAfterTable, rowIndex);
-                    currWorksheetPart.Worksheet.SheetDimension.Reference =
-                        $"A1:{endColumn}{rowIndex - 1}";
+                    var dimension = worksheet.SheetDimension
+                        ?? throw new InvalidOperationException($"Sheet '{currSheet.Name}' of the template has no dimension.");
+                    dimension.Reference = $"A1:{endColumn}{rowIndex - 1}";
                     tableIndex++;
                 }
 
-                currWorkBookPart.Workbook.CalculationProperties.ForceFullCalculation = true;
-                currWorkBookPart.Workbook.CalculationProperties.FullCalculationOnLoad = true;
-                currWorksheetPart.Worksheet.Save();
+                var calculation = workbook.CalculationProperties
+                    ?? throw new InvalidOperationException("The workbook of the template has no calcPr.");
+                calculation.ForceFullCalculation = true;
+                calculation.FullCalculationOnLoad = true;
+                worksheet.Save();
             }
         }
 
@@ -366,11 +373,11 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         {
             foreach (var cloneRow in rows)
             {
-                cloneRow.RowIndex.Value = (uint)rowIndex;
+                cloneRow.RowIndex = (uint)rowIndex; // every row here was selected by its row index, so it has one
                 foreach (var cloneCell in cloneRow.Elements<Cell>())
                 {
                     cloneCell.CellReference =
-                        Utility.GetColumnName(cloneCell.CellReference) + rowIndex;
+                        Utility.GetColumnName(CellReferenceOf(cloneCell)) + rowIndex;
                 }
                 //currSheetData.InsertBefore(cloneRow, anchorRow);
                 rowIndex++;
@@ -386,7 +393,8 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         /// <returns></returns>
         private Dictionary<int, string> GetListOfMacroToReplace(WorkbookPart workbookPart)
         {
-            var sst = workbookPart.SharedStringTablePart.SharedStringTable;
+            var sst = workbookPart.SharedStringTablePart?.SharedStringTable
+                ?? throw new InvalidOperationException("The template has no shared string table.");
             var index = 0;
             var ssDictionary = sst.Elements<SharedStringItem>()
                 .ToDictionary(ssValue => index++, ssValue => ssValue.InnerText);
@@ -486,7 +494,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         /// <param name="rowIndex">Index of the row.</param>
         private void UpdateCellValue(
             Cell nCell,
-            Cell templateCell,
+            Cell? templateCell,
             JToken data,
             string jsonValuePath,
             int rowIndex
@@ -494,7 +502,9 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         {
             if (string.IsNullOrEmpty(jsonValuePath))
             {
-                nCell.InnerXml = templateCell.InnerXml;
+                // A fixed cell has no template cell: an empty macro ({%%}) in it cannot be rendered.
+                nCell.InnerXml = (templateCell
+                    ?? throw new InvalidOperationException($"Cell {nCell.CellReference} of the template holds an empty macro.")).InnerXml;
             }
             else
             {
@@ -533,7 +543,8 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
                     {
                         valueString = ToValidXmlCharactersString(valueString);
                         //valueString = ReplaceHexadecimalSymbols(valueString);
-                        UpdateSharedStringCellValue(CurrentWorkbookPart, nCell, valueString);
+                        // justified: Render sets CurrentWorkbookPart before ParseMacroCells, the only path that gets here.
+                        UpdateSharedStringCellValue(CurrentWorkbookPart!, nCell, valueString);
                     }
                     else if (double.TryParse(valueString, out dblValue))
                     {
@@ -658,6 +669,27 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
 
             return index;
         }
+
+        /// <summary>The shared string index of a shared string cell; a cell without a value is a broken template.</summary>
+        private static int SharedStringIndexOf(Cell cell)
+        {
+            var value = cell.CellValue
+                ?? throw new InvalidOperationException($"Shared string cell {cell.CellReference} of the template has no value.");
+            return Convert.ToInt32(value.InnerText);
+        }
+
+        /// <summary>
+        /// The row index; a row without one fails with the InvalidOperationException 8.0.5 got from the SDK's implicit conversion.
+        /// </summary>
+        private static uint RowIndexOf(Row row) =>
+            row.RowIndex?.Value ?? throw new InvalidOperationException("A row of the template has no row index (r).");
+
+        /// <summary>
+        /// The cell reference; a cell without one fails with the ArgumentNullException 8.0.5 got from Regex.Match in
+        /// <see cref="Utility.GetColumnName"/>.
+        /// </summary>
+        private static string CellReferenceOf(Cell cell) =>
+            cell.CellReference?.Value ?? throw new ArgumentNullException("input", "A cell of the template has no cell reference (r).");
 
         #region Handle Invalid XML Characters
 

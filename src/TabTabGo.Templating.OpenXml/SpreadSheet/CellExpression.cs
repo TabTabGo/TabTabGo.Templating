@@ -16,7 +16,9 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
     /// <seealso cref="TabTabGo.Templating.OpenXml.SpreadSheet.ExpressionNode" />
     public class ExpressionCell : ExpressionNode
     {
-        public string ColumnIndex { get; set; }
+        // justified: ExpressionCell(range), the constructor every library path uses, sets it; the parameterless constructor keeps
+        // the 8.0.5 default (null), and v10's "" default is not copied (behaviour change, spec §12.28 D5).
+        public string ColumnIndex { get; set; } = null!;
         public int RowIndex { get; set; }
 
         public ExpressionCell()
@@ -61,7 +63,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             base.ExpressionType = ExpressionType.Constant;
         }
 
-        public string Value { get; set; }
+        public string? Value { get; set; }
 
         public override string ToString()
         {
@@ -80,7 +82,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             base.ExpressionType = ExpressionType.Group;
         }
 
-        public ExpressionNode Expression { get; set; }
+        public ExpressionNode? Expression { get; set; }
 
         public override string ToString()
         {
@@ -98,9 +100,9 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
         {
             base.ExpressionType = ExpressionType.Binary;
         }
-        public string Operation { get; set; }
-        public ExpressionNode Left { get; set; }
-        public ExpressionNode Right { get; set; }
+        public string? Operation { get; set; }
+        public ExpressionNode? Left { get; set; }
+        public ExpressionNode? Right { get; set; }
 
         public override string ToString()
         {
@@ -135,7 +137,7 @@ namespace TabTabGo.Templating.OpenXml.SpreadSheet
             base.ExpressionType = ExpressionType.Method;
         }
         public List<ExpressionNode> Parameters { get; set; } = new List<ExpressionNode>();
-        public string Method { get; set; }
+        public string? Method { get; set; }
 
         public override string ToString()
         {
