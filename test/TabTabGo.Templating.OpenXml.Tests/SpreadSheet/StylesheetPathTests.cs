@@ -47,7 +47,9 @@ public sealed class StylesheetPathTests : IDisposable
         using var result = Assert.IsType<MemoryStream>(EngineWithRoot().Render("", Workbook("styles.xml")));
 
         using var document = SpreadsheetDocument.Open(result, false);
-        Assert.Single(document.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Descendants<Font>());
+        var stylesheet = document.WorkbookPart!.WorkbookStylesPart!.Stylesheet;
+        Assert.NotNull(stylesheet);
+        Assert.Single(stylesheet.Descendants<Font>());
     }
 
     [Fact]

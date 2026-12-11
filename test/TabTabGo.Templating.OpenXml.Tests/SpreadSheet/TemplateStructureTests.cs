@@ -33,7 +33,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_NoSharedStringTablePart_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) => workbook.DeletePart(workbook.SharedStringTablePart!));
+        var path = Build(mutate: t => t.WorkbookPart.DeletePart(t.SharedStringPart));
 
         AssertMissing(path, "shared string table");
     }
@@ -41,7 +41,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_WorkbookWithoutSheets_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) => workbook.Workbook.RemoveAllChildren<Sheets>());
+        var path = Build(mutate: t => t.Workbook.RemoveAllChildren<Sheets>());
 
         AssertMissing(path, "sheets");
     }
@@ -49,7 +49,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_WorksheetWithoutSheetData_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (_, worksheet) => worksheet.Worksheet.RemoveAllChildren<SheetData>());
+        var path = Build(mutate: t => t.Worksheet.RemoveAllChildren<SheetData>());
 
         AssertMissing(path, "sheetData");
     }
@@ -57,7 +57,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_SharedStringCellWithoutValue_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (_, worksheet) => worksheet.Worksheet.Descendants<Cell>().First().CellValue = null);
+        var path = Build(mutate: t => t.Worksheet.Descendants<Cell>().First().CellValue = null);
 
         AssertMissing(path, "A1");
     }
@@ -65,8 +65,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_EmptyMacro_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) =>
-            workbook.SharedStringTablePart!.SharedStringTable.Elements<SharedStringItem>().First().Text!.Text = "{%%}");
+        var path = Build(mutate: t => t.SharedStrings.Elements<SharedStringItem>().First().Text = new Text("{%%}"));
 
         AssertMissing(path, "A1");
     }
@@ -74,7 +73,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_WorkbookWithoutCalculationProperties_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) => workbook.Workbook.RemoveAllChildren<CalculationProperties>());
+        var path = Build(mutate: t => t.Workbook.RemoveAllChildren<CalculationProperties>());
 
         AssertMissing(path, "calcPr");
     }
@@ -82,7 +81,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_TableWithoutReference_ThrowsInvalidOperationException()
     {
-        var path = Build(withTable: true, mutate: (_, worksheet) => worksheet.TableDefinitionParts.First().Table.Reference = null);
+        var path = Build(withTable: true, mutate: t => t.Table.Reference = null);
 
         AssertMissing(path, "ref");
     }
@@ -90,7 +89,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_TableSheetWithoutDimension_ThrowsInvalidOperationException()
     {
-        var path = Build(withTable: true, mutate: (_, worksheet) => worksheet.Worksheet.RemoveAllChildren<SheetDimension>());
+        var path = Build(withTable: true, mutate: t => t.Worksheet.RemoveAllChildren<SheetDimension>());
 
         AssertMissing(path, "dimension");
     }
@@ -98,7 +97,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_NoWorkbookPart_ThrowsInvalidOperationException()
     {
-        var path = Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".xlsx");
+        var path = NewPath();
         using (var document = SpreadsheetDocument.Create(path, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook))
         {
             var workbookPart = document.AddWorkbookPart();
@@ -112,7 +111,7 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_EmptyWorkbookPart_ThrowsInvalidOperationException()
     {
-        var path = Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".xlsx");
+        var path = NewPath();
         using (var document = SpreadsheetDocument.Create(path, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook))
         {
             var workbookPart = document.AddWorkbookPart();
@@ -126,10 +125,10 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_EmptySharedStringTablePart_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) =>
+        var path = Build(mutate: t =>
         {
-            workbook.DeletePart(workbook.SharedStringTablePart!);
-            workbook.AddNewPart<SharedStringTablePart>();
+            t.WorkbookPart.DeletePart(t.SharedStringPart);
+            t.WorkbookPart.AddNewPart<SharedStringTablePart>();
         });
 
         AssertMissing(path, "shared string table");
@@ -138,10 +137,10 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_EmptyWorksheetPart_ThrowsInvalidOperationException()
     {
-        var path = Build(mutate: (workbook, _) =>
+        var path = Build(mutate: t =>
         {
-            var empty = workbook.AddNewPart<WorksheetPart>();
-            workbook.Workbook.GetFirstChild<Sheets>()!.GetFirstChild<Sheet>()!.Id = workbook.GetIdOfPart(empty);
+            var empty = t.WorkbookPart.AddNewPart<WorksheetPart>();
+            t.Sheet.Id = t.WorkbookPart.GetIdOfPart(empty);
         });
 
         AssertMissing(path, "worksheet");
@@ -150,12 +149,12 @@ public sealed class TemplateStructureTests : IDisposable
     [Fact]
     public void Render_EmptyTablePart_ThrowsInvalidOperationException()
     {
-        var path = Build(withTable: true, mutate: (_, worksheet) =>
+        var path = Build(withTable: true, mutate: t =>
         {
-            var tablePart = worksheet.TableDefinitionParts.First();
-            var id = worksheet.GetIdOfPart(tablePart);
-            worksheet.DeletePart(tablePart);
-            worksheet.AddNewPart<TableDefinitionPart>(id);
+            var tablePart = t.WorksheetPart.TableDefinitionParts.First();
+            var id = t.WorksheetPart.GetIdOfPart(tablePart);
+            t.WorksheetPart.DeletePart(tablePart);
+            t.WorksheetPart.AddNewPart<TableDefinitionPart>(id);
         });
 
         AssertMissing(path, "table");
@@ -165,68 +164,87 @@ public sealed class TemplateStructureTests : IDisposable
     public void Render_TableRowWithoutIndex_ThrowsInvalidOperationExceptionAsBefore()
     {
         // 8.0.5 already threw InvalidOperationException here (the SDK's implicit conversion of a null row index).
-        var path = Build(withTable: true, mutate: (_, worksheet) => worksheet.Worksheet.Descendants<Row>().Last().RowIndex = null);
+        var path = Build(withTable: true, mutate: t => t.Worksheet.Descendants<Row>().Last().RowIndex = null);
 
-        Assert.Throws<InvalidOperationException>(() => new Engine().Render(path, new { Name = "n", Items = new[] { new { Name = "a" } } }));
+        Assert.Throws<InvalidOperationException>(() => new Engine().Render(path, Data()));
     }
 
     [Fact]
     public void Render_TableCellWithoutReference_ThrowsArgumentNullExceptionAsBefore()
     {
         // 8.0.5 already threw ArgumentNullException here (Utility.GetColumnName passed the null reference to Regex.Match).
-        var path = Build(withTable: true, mutate: (_, worksheet) => worksheet.Worksheet.Descendants<Cell>().Last().CellReference = null);
+        var path = Build(withTable: true, mutate: t => t.Worksheet.Descendants<Cell>().Last().CellReference = null);
 
-        Assert.Throws<ArgumentNullException>(() => new Engine().Render(path, new { Name = "n", Items = new[] { new { Name = "a" } } }));
+        Assert.Throws<ArgumentNullException>(() => new Engine().Render(path, Data()));
     }
+
+    private static object Data() => new { Name = "n", Items = new[] { new { Name = "a" } } };
 
     private static void AssertMissing(string path, string expectedInMessage)
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => new Engine().Render(path, new { Name = "n", Items = new[] { new { Name = "a" } } }));
+        var ex = Assert.Throws<InvalidOperationException>(() => new Engine().Render(path, Data()));
 
         Assert.Contains(expectedInMessage, ex.Message, StringComparison.Ordinal);
     }
+
+    private string NewPath() => Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".xlsx");
 
     /// <summary>
     /// Builds a valid template: A1 holds the macro <c>{%Name%}</c>; with <paramref name="withTable"/> the sheet also holds a
     /// table A2:A3 whose template row A3 is <c>{%Items::Name%}</c>. <paramref name="mutate"/> then removes one piece.
     /// </summary>
-    private string Build(bool withTable = false, Action<WorkbookPart, WorksheetPart>? mutate = null)
+    private string Build(bool withTable = false, Action<TemplateParts>? mutate = null)
     {
-        var path = Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".xlsx");
+        var path = NewPath();
         using var document = SpreadsheetDocument.Create(path, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook);
         var workbookPart = document.AddWorkbookPart();
-        workbookPart.Workbook = new Workbook(new Sheets(), new CalculationProperties());
-        workbookPart.AddNewPart<SharedStringTablePart>().SharedStringTable = new SharedStringTable(
+        var sheet = new Sheet { SheetId = 1, Name = "Data" };
+        var workbook = new Workbook(new Sheets(sheet), new CalculationProperties());
+        workbookPart.Workbook = workbook;
+        var sharedStringPart = workbookPart.AddNewPart<SharedStringTablePart>();
+        var sharedStrings = new SharedStringTable(
             new SharedStringItem(new Text("{%Name%}")),
             new SharedStringItem(new Text("Header")),
             new SharedStringItem(new Text("{%Items::Name%}")));
+        sharedStringPart.SharedStringTable = sharedStrings;
 
         var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+        sheet.Id = workbookPart.GetIdOfPart(worksheetPart);
         var sheetData = new SheetData(new Row(SharedCell("A1", 0)) { RowIndex = 1 });
-        worksheetPart.Worksheet = new Worksheet(new SheetDimension { Reference = withTable ? "A1:A3" : "A1" }, sheetData);
+        var worksheet = new Worksheet(new SheetDimension { Reference = withTable ? "A1:A3" : "A1" }, sheetData);
+        worksheetPart.Worksheet = worksheet;
+        var table = new Table(
+            new AutoFilter { Reference = "A2:A3" },
+            new TableColumns(new TableColumn { Id = 1, Name = "Header" }) { Count = 1 })
+        {
+            Id = 1,
+            Name = "Items",
+            DisplayName = "Items",
+            Reference = "A2:A3",
+        };
         if (withTable)
         {
             sheetData.Append(new Row(SharedCell("A2", 1)) { RowIndex = 2 }, new Row(SharedCell("A3", 2)) { RowIndex = 3 });
             var tablePart = worksheetPart.AddNewPart<TableDefinitionPart>();
-            tablePart.Table = new Table(
-                new AutoFilter { Reference = "A2:A3" },
-                new TableColumns(new TableColumn { Id = 1, Name = "Header" }) { Count = 1 })
-            {
-                Id = 1,
-                Name = "Items",
-                DisplayName = "Items",
-                Reference = "A2:A3",
-            };
-            worksheetPart.Worksheet.Append(new TableParts(new TablePart { Id = worksheetPart.GetIdOfPart(tablePart) }) { Count = 1 });
+            tablePart.Table = table;
+            worksheet.Append(new TableParts(new TablePart { Id = worksheetPart.GetIdOfPart(tablePart) }) { Count = 1 });
         }
 
-        workbookPart.Workbook.GetFirstChild<Sheets>()!.Append(
-            new Sheet { Id = workbookPart.GetIdOfPart(worksheetPart), SheetId = 1, Name = "Data" });
-
-        mutate?.Invoke(workbookPart, worksheetPart);
+        mutate?.Invoke(new TemplateParts(workbookPart, workbook, sheet, sharedStringPart, sharedStrings, worksheetPart, worksheet, table));
         return path;
     }
 
     private static Cell SharedCell(string reference, int index) =>
         new() { CellReference = reference, DataType = CellValues.SharedString, CellValue = new CellValue(index.ToString()) };
+
+    /// <summary>The pieces of a template built by <see cref="Build"/>; the table is attached only when the template has one.</summary>
+    private sealed record TemplateParts(
+        WorkbookPart WorkbookPart,
+        Workbook Workbook,
+        Sheet Sheet,
+        SharedStringTablePart SharedStringPart,
+        SharedStringTable SharedStrings,
+        WorksheetPart WorksheetPart,
+        Worksheet Worksheet,
+        Table Table);
 }
