@@ -9,8 +9,14 @@ namespace TabTabGo.Templating.Liquid
 {
     public class HashEqualityComparer : IEqualityComparer<Hash>
     {
-        public bool Equals(Hash x, Hash y)
+        public bool Equals(Hash? x, Hash? y)
         {
+            // IEqualityComparer<T> contract: two nulls are equal, a null never equals a hash (8.0.5 threw NullReferenceException).
+            if (x == null || y == null)
+            {
+                return x == null && y == null;
+            }
+
             foreach (var key in x.Keys)
             {
                 if (!y.ContainsKey(key))

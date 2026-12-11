@@ -91,7 +91,9 @@ public class CollectionFiltersTests
     public void GroupBy_GroupsByPropertyValue()
     {
         var items = new List<object> { new Hash { ["t"] = "A", ["i"] = 1 }, new Hash { ["t"] = "B", ["i"] = 2 }, new Hash { ["t"] = "A", ["i"] = 3 } };
-        var groups = CollectionFilters.GroupBy(items, "t").Cast<Hash>().ToList();
+        var grouped = CollectionFilters.GroupBy(items, "t");
+        Assert.NotNull(grouped);
+        var groups = grouped.Cast<Hash>().ToList();
         Assert.Equal(2, groups.Count);
         Assert.Equal("A", groups[0]["Key"]);
         Assert.Equal(2, ((List<object>)groups[0]["Items"]).Count);

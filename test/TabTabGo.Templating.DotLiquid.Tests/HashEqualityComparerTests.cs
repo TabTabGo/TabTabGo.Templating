@@ -29,6 +29,19 @@ public class HashEqualityComparerTests
     }
 
     [Fact]
+    public void Equals_BothNull_True()
+    {
+        Assert.True(_comparer.Equals(null, null));
+    }
+
+    [Fact]
+    public void Equals_OneNull_False()
+    {
+        Assert.False(_comparer.Equals(null, new Hash()));
+        Assert.False(_comparer.Equals(new Hash(), null));
+    }
+
+    [Fact]
     public void GetHashCode_DelegatesToObject()
     {
         var hash = new Hash();

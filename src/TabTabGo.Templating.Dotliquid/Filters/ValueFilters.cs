@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Xml.XPath;
 using DotLiquid;
@@ -21,22 +22,24 @@ namespace TabTabGo.Templating.Liquid.Filters
 
         public static string FullPath(string input)
         {
-            var root = Path.GetFullPath(".");
+            string? root = Path.GetFullPath(".");
 
-            var fileSystem = (object)RenderScope.Current?.FileSystem ?? Template.FileSystem;
+            var fileSystem = (object?)RenderScope.Current?.FileSystem ?? Template.FileSystem;
             var rootProperty = fileSystem.GetType().GetProperty("Root");
             if (rootProperty != null)
             {
-                root = (string)rootProperty.GetValue(fileSystem);
+                root = (string?)rootProperty.GetValue(fileSystem);
             }
   
 
+            // A host file system can report a null Root. 8.0.5 then returned nil for an empty input, which renders like "" (the
+            // return type stays string, as on v10), and failed in Path.Combine for any other input, which is kept.
             if (string.IsNullOrEmpty(input))
             {
-                return root;
+                return root ?? string.Empty;
             }
 
-            var rootedPath = Path.Combine(root, input);
+            var rootedPath = Path.Combine(root ?? throw new ArgumentNullException("path1"), input);
             return Path.GetFullPath(rootedPath);
         }
 
@@ -45,7 +48,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return string.IsNullOrWhiteSpace(input) ? false : input.Contains(value);
         }
 
-        public static string ToString(object input)
+        public static string? ToString(object input)
         {
             if (input == null)
             {
@@ -55,7 +58,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return input.ToString();
         }
 
-        public static object Select(Hash input, string property)
+        public static object? Select(Hash input, string property)
         {
             if (string.IsNullOrEmpty(property))
             {
@@ -65,7 +68,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return input == null || !input.ContainsKey(property) ? null : input[property];
         }
 
-        public static string XPathSelect(string xmlInput, string xPath)
+        public static string? XPathSelect(string xmlInput, string xPath)
         {
             if (string.IsNullOrEmpty(xmlInput))
             {

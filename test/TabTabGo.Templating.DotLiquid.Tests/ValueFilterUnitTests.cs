@@ -20,7 +20,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory+"/../../../json/dateLocale.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/dateLocale.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var dateString = DateTime.Now.ToString("dd MMMM yyyy", new CultureInfo("ar-AE")) + "," + DateTime.Now.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture);
@@ -33,10 +33,13 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory + "/../../../json/dates.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/timezone.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            Assert.NotNull(parsed);
+            dynamic data = parsed;
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var arabianTimeZone = TimeZoneInfo.GetSystemTimeZones().Where(a => a.StandardName == "Arabian Standard Time").FirstOrDefault();
+            Assert.NotNull(arabianTimeZone);
             var dateString = TimeZoneInfo.ConvertTime(DateTime.Parse((string)data.dateValue2).ToUniversalTime(), arabianTimeZone).ToString("yyyy-MM-dd HH:mm:ss");
             Assert.Equal(dateString, renderedData);
         }
@@ -48,14 +51,18 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/dates.json");
             var templatePath = "./liquids/offsetDate.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            Assert.NotNull(parsed);
+            dynamic data = parsed;
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             // get AUS timezone
             var timeZones= TimeZoneInfo.GetSystemTimeZones();
             var australianTimezone = timeZones.FirstOrDefault(a => a.StandardName == "Australian Eastern Standard Time");
+            Assert.NotNull(australianTimezone);
             var dateString = TimeZoneInfo.ConvertTimeFromUtc(DateTime.Parse((string)data.dateValue3).ToUniversalTime(), australianTimezone).ToString("yyyy-MM-dd HH:mm:ss");
-            Assert.Equal(dateString.Substring(0,8), renderedData.ToString().Substring(0,8));
+            var rendered = Assert.IsType<string>(renderedData);
+            Assert.Equal(dateString.Substring(0,8), rendered.Substring(0,8));
         }
 
 
@@ -65,7 +72,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory + "/../../../json/dates.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/parseDates.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var dateString = "01 November 2013,2013-11-01";
@@ -78,7 +85,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory + "/../../../json/fullPath.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/fullPath.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             // the template prepends "content" to the file name with no separator (Prepend semantics), see spec 11.4
@@ -93,7 +100,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory + "/../../../json/fullPath.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/nestedFullPath.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var fullPath = Path.GetFullPath(AppContext.BaseDirectory + "/../../../liquids/content/");
@@ -106,7 +113,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText(AppContext.BaseDirectory + "/../../../json/simple.json");
             var templatePath = AppContext.BaseDirectory + "/../../../liquids/reverseSlice.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var output = "sliced:ring";
@@ -119,7 +126,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/biDi.json");
             var templatePath = "./liquids/biDi.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "هاتف &lrm;+971 &lrm;4 &lrm;434 &lrm;0300";
@@ -132,7 +139,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/biDi-in-between.json");
             var templatePath = "./liquids/biDi.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "ص.ب: &lrm;33269، دبي، إ.ع.م.";
@@ -145,7 +152,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/number.json");
             var templatePath = "./liquids/number.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             // The engine formats with the thread culture today (bug B-6, fixed on v10), so pin it for the test.
             var previous = CultureInfo.CurrentCulture;
@@ -168,7 +175,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/number.json");
             var templatePath = "./liquids/number-ae.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "number:12,345.00 AED";
@@ -181,7 +188,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/numbers.json");
             var templatePath = "./liquids/numbers.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "number1:123, number2:0.1, number3:-0.12, number4:11.11";
@@ -194,7 +201,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/division.json");
             var templatePath = "./liquids/division.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "result:"+100.00/10.5;
@@ -207,7 +214,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/match.json");
             var templatePath = "./liquids/match.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "result:123456";
@@ -219,7 +226,7 @@ namespace TabTabGo.Templating.DotLiquid.Tests
             var dotLiquidEngine = new Liquid.TemplatingEngine();
             var jsonStr = File.ReadAllText("./json/numberToWords.json");
             var templatePath = "./liquids/numberToWords.liquid";
-            dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
+            dynamic? data = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonStr);
 
             var renderedData = dotLiquidEngine.Render(templatePath, new { data = data });
             var expectedResult = "number:One Hundred and Twenty-Three points Forty-Five";

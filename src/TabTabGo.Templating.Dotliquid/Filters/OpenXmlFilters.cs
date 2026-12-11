@@ -20,7 +20,7 @@ namespace TabTabGo.Templating.Liquid.Filters
     {
        
 
-        public static StringValue OpenXmlToString(object input)
+        public static StringValue? OpenXmlToString(object input)
         {
             if (input == null)
             {
@@ -30,7 +30,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return StringValue.FromString(input.ToString());
         }
 
-        public static string OpenXmlType(string type)
+        public static string? OpenXmlType(string type)
         {
             if (string.IsNullOrEmpty(type))
             {
@@ -58,7 +58,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             }
         }
 
-        public static string OpenXmlFormat(string format)
+        public static string? OpenXmlFormat(string format)
         {
             if (string.IsNullOrEmpty(format))
             {
@@ -75,8 +75,9 @@ namespace TabTabGo.Templating.Liquid.Filters
             if (list != null && list.Cast<object>().Any() && list.Cast<JObject>().Any())
             {
                 var propertyList = list.Cast<JObject>()
-                        .Where(r => r[propertyName] != null)
-                        .Select(r => r[propertyName].ToString().Length).ToList();
+                        .Select(r => r[propertyName])
+                        .OfType<JToken>()
+                        .Select(token => token.ToString().Length).ToList();
 
                 if (propertyList.Any())
                 {

@@ -50,7 +50,7 @@ namespace TabTabGo.Templating.Liquid
                 throw new FileSystemException("Illegal template name", templatePath);
 
             string fullPath = templatePath.Contains("/")
-                ? Path.Combine(Path.Combine(Root ?? string.Empty, Path.GetDirectoryName(templatePath)), string.Format("_{0}.liquid", Path.GetFileName(templatePath)))
+                ? Path.Combine(Path.Combine(Root ?? string.Empty, Path.GetDirectoryName(templatePath) ?? string.Empty), string.Format("_{0}.liquid", Path.GetFileName(templatePath)))
                 : Path.Combine(Root ?? string.Empty, string.Format("_{0}.liquid", templatePath));
 
             // Compare normalised paths with a trailing separator on the root: a plain prefix test accepts "/rootEvil" for

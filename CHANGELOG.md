@@ -2,6 +2,37 @@
 
 Release line 8 (.NET 8). Spec and decisions: `tabtabgo/docs/templating-modernization/` in the ttg-workspace.
 
+## 8.0.6
+
+Compiler-warning clean-up (nullable annotations and CS0618): the build has no warnings and CI builds with `-warnaserror`.
+No public member is removed, renamed or re-typed; nullable annotations are the only signature change. A consumer with
+nullable reference types enabled may see new nullable warnings where it uses a member below; the annotations change
+nothing at run time (the run-time changes are listed under Fixed).
+
+### Changed
+Members that already returned or accepted null on 8.0.5 now say so (annotated as on 10.0.0):
+- `TabTabGo.Templating`: `TemplatingConfigurationSection.TemplatesPath` is `string?`.
+- `CollectionFilters`: `SelectMany`, `RemoveEmpty`, `Union`, `Filter`, `FilterBy`, `FilterByPrefix`, `Flatten` and `Distinct` return `object?`; `GroupBy` returns `IEnumerable?`.
+- `JObjectFilters`: `JSelectToken` and `JSelectTokenByProperty` return `JToken?`; `JSelectTokenValues` and `JSelectTokenValuesByProperty` return `IEnumerable<object?>`; `JSelectTokenValue` returns `object?`.
+- `OpenXmlFilters`: `OpenXmlToString` returns `StringValue?`; `OpenXmlType` and `OpenXmlFormat` return `string?`.
+- `ValueFilters`: `ToString`, `XPathSelect`, `FormatDate`, `SliceEnd`, `ReverseSlice`, `Strip`, `Lstrip` and `Rstrip` return `string?`; `Select` and `ToTimeZone` return `object?`; the optional `locale` parameter of `FormatDate` is `string?`.
+- `HashEqualityComparer.Equals(Hash? x, Hash? y)`, as `IEqualityComparer<Hash>` declares it.
+- OpenXml `CellExpression` nodes: `ExpressionConstant.Value`, `ExpressionGroup.Expression`, `BinaryOperation.Operation`, `BinaryOperation.Left`, `BinaryOperation.Right` and `ExpressionMethod.Method` are nullable. `ExpressionCell.ColumnIndex` stays `string` and keeps its default.
+
+### Fixed
+Inputs that ended in a `NullReferenceException` on 8.0.5 now have an explicit outcome:
+- Liquid `Render` and `RenderString` with a null `sourceData` throw `ArgumentNullException` (`ParamName` `sourceData`).
+- `HashEqualityComparer.Equals`: two nulls are equal, a null and a hash are not.
+- Liquid: a Json.NET constructor (`new Date(1)`) inside a JSON array of the data throws `InvalidCastException`, as one in a property value already did.
+- OpenXml template files: a missing workbook part or workbook, shared string table, `sheets`, worksheet, `sheetData`, `calcPr`, a table part without its table or `ref`, a sheet with a table but no `dimension`, a shared string cell without a value, or an empty macro (`{%%}`) in a fixed cell throws `InvalidOperationException` naming what is missing. A row without a row index and a cell without a reference keep the exception types they had (`InvalidOperationException`, `ArgumentNullException`).
+
+One null that did not throw on 8.0.5 now gives a different value:
+- `ValueFilters.FullPath` with an empty input, under a file system whose `Root` is null, returns `""` instead of null. The rendered output is identical, but a direct C# caller, a `{% if %}` test or a comparison with `nil` sees the difference. A non-empty input still fails as on 8.0.5 (`ArgumentNullException`).
+
+### Internal
+- The Liquid render `Context` uses DotLiquid's `CancellationToken` constructor with `CancellationToken.None` instead of the obsolete timeout constructor with a time-out of 0. Same behaviour: the v8 line still has no render time limit.
+- `TtgWarnAsError` is on in `Directory.Build.props`: CI and publish build with `-warnaserror`, so a new compiler warning or NuGet advisory fails the build (as on v10 and v11).
+
 ## 8.0.5
 
 Backport of the S-13 parse guard from v10/v11 (additive).
