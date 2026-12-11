@@ -175,7 +175,9 @@ public sealed class TemplateStructureTests : IDisposable
         // 8.0.5 already threw ArgumentNullException here (Utility.GetColumnName passed the null reference to Regex.Match).
         var path = Build(withTable: true, mutate: t => t.Worksheet.Descendants<Cell>().Last().CellReference = null);
 
-        Assert.Throws<ArgumentNullException>(() => new Engine().Render(path, Data()));
+        var ex = Assert.Throws<ArgumentNullException>(() => new Engine().Render(path, Data()));
+
+        Assert.Equal("input", ex.ParamName);
     }
 
     private static object Data() => new { Name = "n", Items = new[] { new { Name = "a" } } };

@@ -26,6 +26,9 @@ Inputs that ended in a `NullReferenceException` on 8.0.5 now have an explicit ou
 - Liquid: a Json.NET constructor (`new Date(1)`) inside a JSON array of the data throws `InvalidCastException`, as one in a property value already did.
 - OpenXml template files: a missing workbook part or workbook, shared string table, `sheets`, worksheet, `sheetData`, `calcPr`, a table part without its table or `ref`, a sheet with a table but no `dimension`, a shared string cell without a value, or an empty macro (`{%%}`) in a fixed cell throws `InvalidOperationException` naming what is missing. A row without a row index and a cell without a reference keep the exception types they had (`InvalidOperationException`, `ArgumentNullException`).
 
+One null that did not throw on 8.0.5 now gives a different value:
+- `ValueFilters.FullPath` with an empty input, under a file system whose `Root` is null, returns `""` instead of null. The rendered output is identical, but a direct C# caller, a `{% if %}` test or a comparison with `nil` sees the difference. A non-empty input still fails as on 8.0.5 (`ArgumentNullException`).
+
 ### Internal
 - The Liquid render `Context` uses DotLiquid's `CancellationToken` constructor with `CancellationToken.None` instead of the obsolete timeout constructor with a time-out of 0. Same behaviour: the v8 line still has no render time limit.
 - `TtgWarnAsError` is on in `Directory.Build.props`: CI and publish build with `-warnaserror`, so a new compiler warning or NuGet advisory fails the build (as on v10 and v11).
