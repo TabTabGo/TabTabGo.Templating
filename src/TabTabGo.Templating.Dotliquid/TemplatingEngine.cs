@@ -99,6 +99,11 @@ namespace TabTabGo.Templating.Liquid
 
         public override object Render(string templatePath, object sourceData, string culture ="en-Us")
         {
+            if (sourceData == null)
+            {
+                throw new ArgumentNullException(nameof(sourceData)); // 8.0.5 failed with a NullReferenceException
+            }
+
             Initialize();
 
             var (template, fullPath) = GetTemplate(templatePath);
@@ -107,7 +112,9 @@ namespace TabTabGo.Templating.Liquid
 
             // The file system is resolved from the full path (a bare "main.liquid" has an empty directory name) and
             // travels with the render: DotLiquid reads Registers["file_system"] before the process-wide static (B-1).
-            var fileSystem = new EnhancedLocalFileSystem(Path.GetDirectoryName(fullPath));
+            // GetDirectoryName is null only for a root path, never for the full path of an existing file; the file system treats
+            // a null and an empty root alike.
+            var fileSystem = new EnhancedLocalFileSystem(Path.GetDirectoryName(fullPath) ?? string.Empty);
             var cultureInfo = new CultureInfo(culture);
 
             // The parsed template is cached and shared by every render, so each render gets its own Context. Rendering
@@ -133,6 +140,11 @@ namespace TabTabGo.Templating.Liquid
 
         public override string RenderString(string templateString, object sourceData, string culture ="en-Us")
         {
+            if (sourceData == null)
+            {
+                throw new ArgumentNullException(nameof(sourceData)); // 8.0.5 failed with a NullReferenceException
+            }
+
             // Parsed per call, so nothing is shared between renders.
             var template = TemplateNesting.Parse(templateString, _options.MaxNestingDepth);
             var hash = HashIt(sourceData);
@@ -143,7 +155,7 @@ namespace TabTabGo.Templating.Liquid
 
             // With TemplatesPath set, includes resolve (confined) against it. Without it DotLiquid falls back to a file
             // system the host assigned to Template.FileSystem, as before 8.0.4.
-            EnhancedLocalFileSystem fileSystem = null;
+            EnhancedLocalFileSystem? fileSystem = null;
             if (!string.IsNullOrEmpty(_options.TemplatesPath))
             {
                 fileSystem = new EnhancedLocalFileSystem(Path.GetFullPath(_options.TemplatesPath));
@@ -214,13 +226,14 @@ namespace TabTabGo.Templating.Liquid
             var result = HashItInternal(obj);
 
             _hashCache[Thread.CurrentThread.ManagedThreadId].Clear();
-            _hashCache[Thread.CurrentThread.ManagedThreadId] = null;
             _hashCache.Remove(Thread.CurrentThread.ManagedThreadId);
 
-            return (Hash)result;
+            // justified: HashItInternal returns null only for a null object, and Render/RenderString reject a null sourceData.
+            // A collection root still fails this cast, as on 8.0.5.
+            return (Hash)result!;
         }
 
-        private object HashItInternal(object obj, Hash parentHash = null, string propertyName = null)
+        private object? HashItInternal(object? obj, Hash? parentHash = null, string? propertyName = null)
         {
             if (obj == null) return null;
 
@@ -236,7 +249,7 @@ namespace TabTabGo.Templating.Liquid
                     parentHash[propertyName + "Json"] = obj;
                 }
 
-                return HashJObject(obj as JObject);
+                return HashJObject((JObject)obj);
             }
             else if (obj.GetType() == typeof(JArray))
             {
@@ -245,12 +258,12 @@ namespace TabTabGo.Templating.Liquid
                     parentHash[propertyName + "Json"] = obj;
                 }
 
-                return HashJArray(obj as JArray);
+                return HashJArray((JArray)obj);
             }
             else if (IsEnumerableType(obj.GetType()) || IsCollectionType(obj.GetType()))
             {
                 int i = 0;
-                var collection = new List<object>();
+                var collection = new List<object?>();
 
                 _hashCache[Thread.CurrentThread.ManagedThreadId][obj] = collection;
 
@@ -298,7 +311,7 @@ namespace TabTabGo.Templating.Liquid
                     {
                         var property = (JProperty)child;
                         string name = property.Name;
-                        object value = null;
+                        object? value = null;
 
                         if (property.Value != null)
                         {
@@ -326,9 +339,9 @@ namespace TabTabGo.Templating.Liquid
             return result;
         }
 
-        private ICollection<object> HashJArray(JArray obj)
+        private ICollection<object?> HashJArray(JArray obj)
         {
-            var collection = new List<object>();
+            var collection = new List<object?>();
 
             _hashCache[Thread.CurrentThread.ManagedThreadId][obj] = collection;
 
@@ -336,16 +349,16 @@ namespace TabTabGo.Templating.Liquid
             {
                 if (item.Type == JTokenType.Object)
                 {
-                    collection.Add(HashJObject(item as JObject));
+                    collection.Add(HashJObject((JObject)item));
                 }
                 else if (item.Type == JTokenType.Array)
                 {
-                    collection.Add(HashJArray(item as JArray));
+                    collection.Add(HashJArray((JArray)item));
                 }
                 else
                 {
-                    var value = item as JValue;
-                    collection.Add(value.Value);
+                    // A JSON value; any other token (a Json.NET constructor) fails the cast, as a constructor property value does.
+                    collection.Add(((JValue)item).Value);
                 }
             }
 
@@ -360,9 +373,10 @@ namespace TabTabGo.Templating.Liquid
             }
             var typeInfo = type.GetTypeInfo();
             
-            if (typeInfo.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
+            if (typeInfo.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>)
+                && Nullable.GetUnderlyingType(type) is Type underlyingType)
             {
-                return IsHashable(Nullable.GetUnderlyingType(type));
+                return IsHashable(underlyingType);
             }
 
             return (typeInfo.IsPrimitive

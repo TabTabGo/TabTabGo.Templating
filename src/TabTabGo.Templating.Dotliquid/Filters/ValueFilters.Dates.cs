@@ -10,7 +10,7 @@ namespace TabTabGo.Templating.Liquid.Filters
 {
     public static partial class ValueFilters
     {
-        public static object ToTimeZone(object input, string timeZoneName)
+        public static object? ToTimeZone(object input, string timeZoneName)
         {
             if (string.IsNullOrEmpty(timeZoneName))
             {
@@ -65,7 +65,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             throw new Exception("Object must be either a DateTime or a dateTimeOffset in order to offset it");
         }
 
-        public static string FormatDate(object dateObject, string format, string locale = null)
+        public static string? FormatDate(object dateObject, string format, string? locale = null)
         {
             if (dateObject == null)
             {
