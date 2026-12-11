@@ -4,9 +4,10 @@ Release line 8 (.NET 8). Spec and decisions: `tabtabgo/docs/templating-moderniza
 
 ## 8.0.6
 
-Compiler-warning clean-up (nullable annotations and CS0618): the build has no warnings.
+Compiler-warning clean-up (nullable annotations and CS0618): the build has no warnings and CI builds with `-warnaserror`.
 No public member is removed, renamed or re-typed; nullable annotations are the only signature change. A consumer with
-nullable reference types enabled may see new nullable warnings where it uses a member below; nothing changes at run time.
+nullable reference types enabled may see new nullable warnings where it uses a member below; the annotations change
+nothing at run time (the run-time changes are listed under Fixed).
 
 ### Changed
 Members that already returned or accepted null on 8.0.5 now say so (annotated as on 10.0.0):
@@ -27,6 +28,7 @@ Inputs that ended in a `NullReferenceException` on 8.0.5 now have an explicit ou
 
 ### Internal
 - The Liquid render `Context` uses DotLiquid's `CancellationToken` constructor with `CancellationToken.None` instead of the obsolete timeout constructor with a time-out of 0. Same behaviour: the v8 line still has no render time limit.
+- `TtgWarnAsError` is on in `Directory.Build.props`: CI and publish build with `-warnaserror`, so a new compiler warning or NuGet advisory fails the build (as on v10 and v11).
 
 ## 8.0.5
 
