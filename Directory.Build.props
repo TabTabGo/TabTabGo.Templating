@@ -2,7 +2,7 @@
 
   <!-- Shared version and package metadata (ADR 0001). TFM and per-project settings stay in each csproj on the v8 line. -->
   <PropertyGroup>
-    <Version>8.0.6</Version>
+    <Version>8.0.7</Version>
     <AssemblyVersion>8.0.0.0</AssemblyVersion>
     <!-- CI and publish add -warnaserror when this is true (ci.yml, publish.yml); the build has no warnings since 8.0.6. -->
     <TtgWarnAsError>true</TtgWarnAsError>
