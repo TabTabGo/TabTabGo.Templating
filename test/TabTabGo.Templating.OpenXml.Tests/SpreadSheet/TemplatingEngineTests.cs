@@ -99,6 +99,22 @@ public sealed class TemplatingEngineTests : IDisposable
     }
 
     [Fact]
+    public void Render_TemplateWithoutWorkbookPart_ThrowsInvalidOperation()
+    {
+        var path = Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".xlsx");
+        using (var document = SpreadsheetDocument.Create(path, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook))
+        {
+            var workbookPart = document.AddWorkbookPart();
+            workbookPart.Workbook = new Workbook();
+            document.DeletePart(workbookPart);
+        }
+
+        var ex = Assert.Throws<InvalidOperationException>(() => new Engine().Render(path, new { a = 1 }));
+
+        Assert.Equal("The template has no workbook.", ex.Message);
+    }
+
+    [Fact]
     public void Render_ExistingTemplates_ProduceOpenableWorkbooks()
     {
         var data = JObject.Parse(File.ReadAllText("SpreadSheet/json/test01.json"));

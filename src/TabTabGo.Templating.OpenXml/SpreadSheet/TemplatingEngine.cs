@@ -87,7 +87,8 @@ public class TemplatingEngine : TabTabGo.Templating.TemplatingEngine
                 output.Position = 0;
 
                 using var excel = SpreadsheetDocument.Open(output, true);
-                new RenderSession(excel.WorkbookPart!, root, CultureInfo.GetCultureInfo(culture)).Run();
+                var workbookPart = excel.WorkbookPart ?? throw new InvalidOperationException("The template has no workbook.");
+                new RenderSession(workbookPart, root, CultureInfo.GetCultureInfo(culture)).Run();
             }
             else
             {
