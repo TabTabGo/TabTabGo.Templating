@@ -1,4 +1,5 @@
-﻿using System.IO;
+using System;
+using System.IO;
 using System.Xml.XPath;
 using DotLiquid;
 using Microsoft.Extensions.Configuration;
@@ -14,31 +15,31 @@ namespace TabTabGo.Templating.Liquid.Filters
             {
                 return key;
             }
-            // Get Configuration from appsettings.json
-            var config = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
-                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-                .Build();
-            return config[key];
+            // Only values the host put into TemplatingOptions.AppSettings are visible to templates (S-1): no file I/O,
+            // no file watcher, no access to connection strings or secrets.
+            return RenderScope.CurrentOptions.AppSettings.TryGetValue(key, out var value) ? value ?? string.Empty : string.Empty;
         }
 
         public static string FullPath(string input)
         {
-            var root = Path.GetFullPath(".");
+            string? root = Path.GetFullPath(".");
 
-            var rootProperty = Template.FileSystem.GetType().GetProperty("Root");
+            var fileSystem = (object?)RenderScope.Current?.FileSystem ?? Template.FileSystem;
+            var rootProperty = fileSystem.GetType().GetProperty("Root");
             if (rootProperty != null)
             {
-                root = (string)rootProperty.GetValue(Template.FileSystem);
-            } 
+                root = (string?)rootProperty.GetValue(fileSystem);
+            }
   
 
+            // A host file system can report a null Root. 8.0.5 then returned nil for an empty input, which renders like "" (the
+            // return type stays string, as on v10), and failed in Path.Combine for any other input, which is kept.
             if (string.IsNullOrEmpty(input))
             {
-                return root;
+                return root ?? string.Empty;
             }
 
-            var rootedPath = Path.Combine(root, input);
+            var rootedPath = Path.Combine(root ?? throw new ArgumentNullException("path1"), input);
             return Path.GetFullPath(rootedPath);
         }
 
@@ -47,7 +48,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return string.IsNullOrWhiteSpace(input) ? false : input.Contains(value);
         }
 
-        public static string ToString(object input)
+        public static string? ToString(object input)
         {
             if (input == null)
             {
@@ -57,7 +58,7 @@ namespace TabTabGo.Templating.Liquid.Filters
             return input.ToString();
         }
 
-        public static object Select(Hash input, string property)
+        public static object? Select(Hash input, string property)
         {
             if (string.IsNullOrEmpty(property))
             {
@@ -67,18 +68,14 @@ namespace TabTabGo.Templating.Liquid.Filters
             return input == null || !input.ContainsKey(property) ? null : input[property];
         }
 
-        public static string XPathSelect(string xmlInput, string xPath)
+        public static string? XPathSelect(string xmlInput, string xPath)
         {
             if (string.IsNullOrEmpty(xmlInput))
             {
                 return xmlInput;
             }
 
-            XPathNavigator nav;
-            XPathDocument docNav;
-            var reader = new StringReader(xmlInput);
-            docNav = new XPathDocument(reader);
-            nav = docNav.CreateNavigator();
+            XPathNavigator nav = SafeXml.Parse(xmlInput).CreateNavigator();
 
             var node = nav.SelectSingleNode(xPath);
 

@@ -13,7 +13,7 @@ namespace TabTabGo.Templating.Liquid.Tags
 {
     public class Increment : Tag
     {
-        private string _variable;
+        private string _variable = null!; // justified: DotLiquid calls Initialize, which sets it, before any Render
         private static readonly Regex Syntax = R.B(R.Q(@"({0}+)\s*"), DotLiquid.Liquid.VariableSignature);
 
         public override void Initialize(string tagName, string markup, List<string> tokens)
@@ -35,7 +35,9 @@ namespace TabTabGo.Templating.Liquid.Tags
         {
             var variable = context.Scopes.Last()[_variable];
 
-            context.Scopes.Last()[_variable] = int.Parse(variable.ToString()) + 1;
+            // A missing variable still fails on variable.ToString() as on 8.0.5. Template values (strings, numbers, hashes, lists,
+            // JSON tokens) never return a null ToString(); "" keeps int.Parse failing for one that would.
+            context.Scopes.Last()[_variable] = int.Parse(variable.ToString() ?? string.Empty) + 1;
         }
     }
 }
