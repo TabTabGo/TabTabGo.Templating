@@ -145,6 +145,11 @@ internal sealed class RenderSession
 
         var items = _data.SelectTokens(arrayPath[..arrayPath.IndexOf(ArrayPath, StringComparison.Ordinal)]).Children().ToList();
         var dataRows = Math.Max(items.Count, 1); // an empty array keeps one blank row so the table stays valid (X-9)
+        if (!CanPosition(sheetData, templateCells, templateRowIndex, rowsMove: dataRows > 1))
+        {
+            return; // left as is, like a template row without a row index; the fixed cells are already rendered
+        }
+
         var followers = sheetData.Elements<Row>().Where(row => row.RowIndex!.Value > templateRowIndex).ToList();
 
         var formulaColumns = new Dictionary<int, uint>();
@@ -189,6 +194,23 @@ internal sealed class RenderSession
         {
             table.AutoFilter.Reference = $"{startColumn}{startRow}:{endColumn}{lastDataRow}"; // the filter covers the header and the data, not the rows below them
         }
+    }
+
+    // A table is expanded only when every row can be found and every cell it writes or moves can be re-addressed: each row of
+    // the sheet has a row index, each template cell has a cell reference and, when the rows below move, so does each of their
+    // cells. Checked before the first change, so a table that cannot be positioned is never half-expanded (§12.31 GAP B).
+    private static bool CanPosition(SheetData sheetData, List<Cell> templateCells, int templateRowIndex, bool rowsMove)
+    {
+        var rows = sheetData.Elements<Row>().ToList();
+        if (rows.Any(row => row.RowIndex == null) || templateCells.Any(cell => cell.CellReference?.Value == null))
+        {
+            return false;
+        }
+
+        return !rowsMove || rows
+            .Where(row => row.RowIndex!.Value > templateRowIndex) // justified: every row has a row index, checked above
+            .SelectMany(row => row.Elements<Cell>())
+            .All(cell => cell.CellReference?.Value != null);
     }
 
     private Cell BuildCell(
